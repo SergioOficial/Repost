@@ -7,6 +7,7 @@ on:
       - "repost/**"
       - ".github/workflows/rpost-android.yml"
       - "README.md"
+      - "rpost.zip"
   workflow_dispatch:
 
 permissions:
@@ -28,6 +29,44 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Integrate latest uploaded patch
+        working-directory: .
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s rpost.zip
+          unzip -tq rpost.zip
+          rm -rf /tmp/rpost-patch
+          mkdir -p /tmp/rpost-patch
+          unzip -q rpost.zip -d /tmp/rpost-patch
+          test -f /tmp/rpost-patch/rpost/app/build.gradle.kts
+          test -f /tmp/rpost-patch/rpost/settings.gradle.kts
+          rm -rf repost
+          cp -a /tmp/rpost-patch/rpost repost
+          rm -rf repost/.git repost/.github
+          find repost -type f \\( -name ".env" -o -name "*.jks" -o -name "*.keystore" \\) -delete
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p = Path("repost/app/build.gradle.kts")
+          s = p.read_text()
+          m = re.search(r'versionCode\\s*=\\s*(\\d+)', s)
+          if not m:
+              raise SystemExit("No se encontró versionCode")
+          s = s[:m.start(1)] + str(int(m.group(1)) + 1) + s[m.end(1):]
+          if not re.search(r'versionName\\s*=\\s*"[^"]+"', s):
+              raise SystemExit("No se encontró versionName")
+          s = re.sub(r'versionName\\s*=\\s*"[^"]+"', 'versionName = "1.0.1"', s, count=1)
+          p.write_text(s)
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A repost
+          if ! git diff --cached --quiet; then
+            git commit -m "Integrate RPOST patch and prepare v1.0.1"
+            git push
+          fi
 
       - name: Set up Java 17
         uses: actions/setup-java@v4
