@@ -3,6 +3,9 @@ name: Extract repost.zip
 on:
   push:
     branches: [main]
+    paths:
+      - "repost.zip"
+      - ".github/workflows/extract-repost.yml"
   workflow_dispatch:
 
 permissions:
@@ -22,11 +25,11 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           from zipfile import ZipFile
-          import shutil
 
           archive = Path("repost.zip")
           if not archive.is_file():
-              raise SystemExit("repost.zip was not found in the repository root")
+              print("repost.zip is absent; extraction already completed or no ZIP was uploaded. Nothing to do.")
+              raise SystemExit(0)
 
           root = Path(".").resolve()
           with ZipFile(archive) as zf:
@@ -36,6 +39,7 @@ jobs:
                       raise SystemExit(f"Unsafe path in ZIP: {info.filename}")
               zf.extractall(root)
           print("ZIP extracted successfully.")
+          PY
 
       - name: Commit extracted files
         run: |
