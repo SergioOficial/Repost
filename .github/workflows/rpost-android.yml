@@ -45,19 +45,19 @@ jobs:
           rm -rf repost
           cp -a /tmp/rpost-patch/rpost repost
           rm -rf repost/.git repost/.github
-          find repost -type f \\( -name ".env" -o -name "*.jks" -o -name "*.keystore" \\) -delete
+          find repost -type f \( -name ".env" -o -name "*.jks" -o -name "*.keystore" \) -delete
           python3 - <<'PY'
           from pathlib import Path
           import re
           p = Path("repost/app/build.gradle.kts")
           s = p.read_text()
-          m = re.search(r'versionCode\\s*=\\s*(\\d+)', s)
+          m = re.search(r'versionCode\s*=\s*(\d+)', s)
           if not m:
               raise SystemExit("No se encontró versionCode")
           s = s[:m.start(1)] + str(int(m.group(1)) + 1) + s[m.end(1):]
-          if not re.search(r'versionName\\s*=\\s*"[^"]+"', s):
+          if not re.search(r'versionName\s*=\s*"[^"]+"', s):
               raise SystemExit("No se encontró versionName")
-          s = re.sub(r'versionName\\s*=\\s*"[^"]+"', 'versionName = "1.0.1"', s, count=1)
+          s = re.sub(r'versionName\s*=\s*"[^"]+"', 'versionName = "1.0.1"', s, count=1)
           p.write_text(s)
           PY
           git config user.name "github-actions[bot]"
