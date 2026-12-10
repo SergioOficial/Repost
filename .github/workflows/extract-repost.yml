@@ -1,0 +1,50 @@
+name: Extract repost.zip
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Extract ZIP safely
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          import shutil
+
+          archive = Path("repost.zip")
+          if not archive.is_file():
+              raise SystemExit("repost.zip was not found in the repository root")
+
+          root = Path(".").resolve()
+          with ZipFile(archive) as zf:
+              for info in zf.infolist():
+                  target = (root / info.filename).resolve()
+                  if target != root and root not in target.parents:
+                      raise SystemExit(f"Unsafe path in ZIP: {info.filename}")
+              zf.extractall(root)
+          print("ZIP extracted successfully.")
+
+      - name: Commit extracted files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m "Extract repost.zip into repository"
+            git push
+          else
+            echo "No extracted changes to commit."
+          fi
