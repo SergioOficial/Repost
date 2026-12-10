@@ -1,0 +1,300 @@
+{
+  "entities": {
+    "PublicProfile": {
+      "title": "PublicProfile",
+      "description": "Public RPOST user profile without PII, including badge tier, account type, and follower metrics.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the profile owner" },
+        "username": { "type": "string", "description": "Unique handle without spaces" },
+        "usernameLower": { "type": "string", "description": "Lowercase unique handle for search" },
+        "displayName": { "type": "string", "description": "Public display name" },
+        "bio": { "type": "string", "description": "User bio up to 160 characters" },
+        "avatarUri": { "type": "string", "description": "Profile avatar URI or built-in avatar key" },
+        "accountType": { "type": "string", "enum": ["USER", "PROFESSIONAL"] },
+        "activeBadge": { "type": "string", "enum": ["NONE", "BROWN", "BLUE", "RED", "YELLOW", "GREEN", "WHITE", "AI"] },
+        "earlyAdopterGreen": { "type": "boolean", "description": "True if registered among first 50 users" },
+        "followersCount": { "type": "integer" },
+        "followingCount": { "type": "integer" },
+        "postsCount": { "type": "integer" },
+        "whoCanReply": { "type": "string", "enum": ["EVERYONE", "FOLLOWERS", "MENTIONS"] },
+        "whoCanView": { "type": "string", "enum": ["EVERYONE", "FOLLOWERS"] },
+        "likesPublic": { "type": "boolean" },
+        "isOfficial": { "type": "boolean" },
+        "discoverable": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["userId", "username", "usernameLower", "displayName", "accountType", "activeBadge", "followersCount", "followingCount", "postsCount", "isOfficial", "discoverable", "createdAt", "updatedAt"]
+    },
+    "UserPrivate": {
+      "title": "UserPrivate",
+      "description": "Private user settings, PII, language preferences, and onboarding state.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "birthDateIso": { "type": "string" },
+        "defaultLanguage": { "type": "string" },
+        "understoodLanguages": { "type": "array" },
+        "autoTranslateEnabled": { "type": "boolean" },
+        "interestCategories": { "type": "array" },
+        "darkTheme": { "type": "boolean" },
+        "onboardingCompleted": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "birthDateIso", "defaultLanguage", "autoTranslateEnabled", "darkTheme", "onboardingCompleted", "createdAt", "updatedAt"]
+    },
+    "UsernameClaim": {
+      "title": "UsernameClaim",
+      "description": "Unique username reservation document.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "username": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "username", "createdAt"]
+    },
+    "Post": {
+      "title": "Post",
+      "description": "RPOST post with hashtags, optional media, optional poll, quote reference, and counters.",
+      "type": "object",
+      "properties": {
+        "authorId": { "type": "string" },
+        "authorUsername": { "type": "string" },
+        "authorDisplayName": { "type": "string" },
+        "authorBadge": { "type": "string" },
+        "authorAccountType": { "type": "string" },
+        "authorAvatarUri": { "type": "string" },
+        "content": { "type": "string" },
+        "language": { "type": "string" },
+        "category": { "type": "string" },
+        "promotion": { "type": "boolean" },
+        "externalLink": { "type": "string" },
+        "hashtags": { "type": "array" },
+        "mediaUrls": { "type": "array" },
+        "mediaType": { "type": "string", "enum": ["NONE", "IMAGE", "VIDEO"] },
+        "pollOptions": { "type": "array" },
+        "pollVotes": { "type": "array" },
+        "pollExpiresAtMillis": { "type": "integer" },
+        "quotedPostId": { "type": "string" },
+        "quotedPostAuthor": { "type": "string" },
+        "quotedPostContent": { "type": "string" },
+        "whoCanView": { "type": "string", "enum": ["EVERYONE", "FOLLOWERS"] },
+        "whoCanReply": { "type": "string", "enum": ["EVERYONE", "FOLLOWERS", "MENTIONS"] },
+        "likesCount": { "type": "integer" },
+        "commentsCount": { "type": "integer" },
+        "sharesCount": { "type": "integer" },
+        "quotesCount": { "type": "integer" },
+        "viewsCount": { "type": "integer" },
+        "pinnedCommentId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorId", "authorUsername", "authorDisplayName", "authorBadge", "authorAccountType", "content", "language", "category", "promotion", "hashtags", "mediaUrls", "mediaType", "pollOptions", "pollVotes", "pollExpiresAtMillis", "whoCanView", "whoCanReply", "likesCount", "commentsCount", "sharesCount", "quotesCount", "viewsCount", "createdAt", "updatedAt"]
+    },
+    "Comment": {
+      "title": "Comment",
+      "description": "Nested comment or @RpostAi reply on a post.",
+      "type": "object",
+      "properties": {
+        "postId": { "type": "string" },
+        "parentCommentId": { "type": "string" },
+        "authorId": { "type": "string" },
+        "authorUsername": { "type": "string" },
+        "authorDisplayName": { "type": "string" },
+        "authorBadge": { "type": "string" },
+        "authorAvatarUri": { "type": "string" },
+        "content": { "type": "string" },
+        "likesCount": { "type": "integer" },
+        "pinned": { "type": "boolean" },
+        "aiReply": { "type": "boolean" },
+        "triggeredByUserId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["postId", "authorId", "authorUsername", "authorDisplayName", "authorBadge", "content", "likesCount", "pinned", "aiReply", "triggeredByUserId", "createdAt", "updatedAt"]
+    },
+    "TranslationCache": {
+      "title": "TranslationCache",
+      "description": "Cached AI translation for a post in a specific target language.",
+      "type": "object",
+      "properties": {
+        "postId": { "type": "string" },
+        "languageCode": { "type": "string" },
+        "sourceLanguage": { "type": "string" },
+        "translatedText": { "type": "string" },
+        "translatedBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["postId", "languageCode", "sourceLanguage", "translatedText", "translatedBy", "createdAt"]
+    },
+    "LikeRecord": {
+      "title": "LikeRecord",
+      "description": "Like toggle record for posts or comments.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "targetId": { "type": "string" },
+        "targetType": { "type": "string", "enum": ["POST", "COMMENT"] },
+        "postId": { "type": "string" },
+        "isPublicLike": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "targetId", "targetType", "postId", "isPublicLike", "createdAt"]
+    },
+    "FollowRecord": {
+      "title": "FollowRecord",
+      "description": "Follower-to-following edge.",
+      "type": "object",
+      "properties": {
+        "followerId": { "type": "string" },
+        "followingId": { "type": "string" },
+        "followingUsername": { "type": "string" },
+        "followerUsername": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["followerId", "followingId", "createdAt"]
+    },
+    "PollVote": {
+      "title": "PollVote",
+      "description": "Records a user's single vote on a post poll.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "postId": { "type": "string" },
+        "optionIndex": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "postId", "optionIndex", "createdAt"]
+    },
+    "Hashtag": {
+      "title": "Hashtag",
+      "description": "Lowercase hashtag usage tracker and trending counter.",
+      "type": "object",
+      "properties": {
+        "tag": { "type": "string" },
+        "usageCount": { "type": "integer" },
+        "lastUsedAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["tag", "usageCount", "lastUsedAt", "updatedAt"]
+    },
+    "NotificationItem": {
+      "title": "NotificationItem",
+      "description": "User notification for likes, comments, follows, shares, quotes, and badges.",
+      "type": "object",
+      "properties": {
+        "recipientId": { "type": "string" },
+        "actorId": { "type": "string" },
+        "actorUsername": { "type": "string" },
+        "actorDisplayName": { "type": "string" },
+        "type": { "type": "string", "enum": ["LIKE", "COMMENT", "FOLLOW", "SHARE", "QUOTE", "BADGE", "AI_REPLY"] },
+        "postId": { "type": "string" },
+        "message": { "type": "string" },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["recipientId", "actorId", "actorUsername", "actorDisplayName", "type", "message", "read", "createdAt"]
+    },
+    "Report": {
+      "title": "Report",
+      "description": "Content moderation report submitted by a user.",
+      "type": "object",
+      "properties": {
+        "reporterId": { "type": "string" },
+        "postId": { "type": "string" },
+        "reason": { "type": "string" },
+        "details": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["reporterId", "postId", "reason", "createdAt"]
+    },
+    "StatsProfessional": {
+      "title": "StatsProfessional",
+      "description": "7-day professional channel analytics.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "views7d": { "type": "integer" },
+        "interactions7d": { "type": "integer" },
+        "newFollowers7d": { "type": "integer" },
+        "dailyViews": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "views7d", "interactions7d", "newFollowers7d", "dailyViews", "updatedAt"]
+    },
+    "BadgeHistory": {
+      "title": "BadgeHistory",
+      "description": "Audit log of badge assignments for a user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "badge": { "type": "string" },
+        "reason": { "type": "string" },
+        "followersAtAward": { "type": "integer" },
+        "awardedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "badge", "reason", "followersAtAward", "awardedAt"]
+    }
+  },
+  "firestore": {
+    "/profiles/{userId}": {
+      "schema": { "$ref": "#/entities/PublicProfile" },
+      "description": "Public user profiles for display, discovery, and badge rendering."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserPrivate" },
+      "description": "Private PII and user preferences strictly isolated to the owner."
+    },
+    "/usernames/{usernameLower}": {
+      "schema": { "$ref": "#/entities/UsernameClaim" },
+      "description": "Unique username reservation index."
+    },
+    "/posts/{postId}": {
+      "schema": { "$ref": "#/entities/Post" },
+      "description": "Published social posts."
+    },
+    "/posts/{postId}/comments/{commentId}": {
+      "schema": { "$ref": "#/entities/Comment" },
+      "description": "Nested comments and @RpostAi replies on a post."
+    },
+    "/posts/{postId}/translations/{languageCode}": {
+      "schema": { "$ref": "#/entities/TranslationCache" },
+      "description": "Cached AI translations per post and target language."
+    },
+    "/likes/{likeId}": {
+      "schema": { "$ref": "#/entities/LikeRecord" },
+      "description": "User likes on posts or comments."
+    },
+    "/follows/{followId}": {
+      "schema": { "$ref": "#/entities/FollowRecord" },
+      "description": "Follow relationships between users."
+    },
+    "/poll_votes/{voteId}": {
+      "schema": { "$ref": "#/entities/PollVote" },
+      "description": "Single vote per user per poll."
+    },
+    "/hashtags/{tag}": {
+      "schema": { "$ref": "#/entities/Hashtag" },
+      "description": "Hashtag counters and last-used timestamps."
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/NotificationItem" },
+      "description": "Recipient-scoped notifications."
+    },
+    "/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/Report" },
+      "description": "Moderation reports submitted by users."
+    },
+    "/stats_professional/{userId}": {
+      "schema": { "$ref": "#/entities/StatsProfessional" },
+      "description": "Professional channel 7-day analytics."
+    },
+    "/badge_history/{historyId}": {
+      "schema": { "$ref": "#/entities/BadgeHistory" },
+      "description": "Historical log of badges awarded to users."
+    }
+  }
+}

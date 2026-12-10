@@ -1,0 +1,6 @@
+{
+  "name": "RPOST",
+  "description": "Red social estilo microblogging con traducción automática en 9 idiomas, cuentas profesionales, insignias de verificación y asistente @RpostAi.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
