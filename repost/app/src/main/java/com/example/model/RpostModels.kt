@@ -388,3 +388,16 @@ data class TranslationUiState(
     val showingOriginal: Boolean = false,
     val errorMessage: String? = null
 )
+
+data class PendingRegistrationDraft(
+    val displayName: String = "",
+    val username: String = "",
+    val gmail: String = "",
+    val birthDateIso: String = "2000-05-15",
+    val accountType: AccountType = AccountType.USER,
+    val avatarUri: String = "",
+    val bio: String = "",
+    val defaultLanguage: RpostLanguage = RpostLanguage.ES,
+    val interestCategories: List<String> = listOf("Tecnología", "Ciencia", "Actualidad")
+)
+

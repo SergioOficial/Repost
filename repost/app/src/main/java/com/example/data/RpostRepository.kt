@@ -463,6 +463,7 @@ class RpostRepository(
         bio: String,
         birthDateIso: String,
         avatarUri: String,
+        accountType: AccountType = AccountType.USER,
         defaultLanguage: RpostLanguage,
         interestCategories: List<String>
     ): Result<Unit> {
@@ -523,7 +524,7 @@ class RpostRepository(
                 "usernameLower" to lower,
                 "displayName" to displayName.trim().take(50),
                 "bio" to bio.trim().take(160),
-                "accountType" to AccountType.USER.name,
+                "accountType" to accountType.name,
                 "activeBadge" to initialBadge.name,
                 "earlyAdopterGreen" to qualifiesGreen,
                 "followersCount" to 0L,
@@ -541,6 +542,19 @@ class RpostRepository(
                 profileMap["avatarUri"] = avatarUri.take(512)
             }
             db.collection("profiles").document(uid).set(profileMap).await()
+
+            if (accountType == AccountType.PROFESSIONAL) {
+                db.collection("stats_professional").document(uid).set(
+                    mapOf(
+                        "userId" to uid,
+                        "views7d" to 0L,
+                        "interactions7d" to 0L,
+                        "newFollowers7d" to 0L,
+                        "dailyViews" to listOf(0L, 0L, 0L, 0L, 0L, 0L, 0L),
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
+                ).await()
+            }
 
             // Mandatory rule: every new user automatically follows @RpostOficial
             val followId = "${uid}_${OfficialIds.RPOST_OFICIAL}"

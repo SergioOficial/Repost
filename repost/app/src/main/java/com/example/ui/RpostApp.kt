@@ -61,6 +61,7 @@ import com.example.data.AiRepository
 import com.example.data.PreferencesRepository
 import com.example.data.RpostRepository
 import com.example.data.signOutUser
+import com.example.model.PendingRegistrationDraft
 import com.example.model.Post
 import com.example.model.PublicProfile
 import com.example.model.RpostLanguage
@@ -85,7 +86,13 @@ sealed interface RpostRoute {
 }
 
 @Composable
-fun RpostAuthenticatedApp(currentUserId: String) {
+fun RpostAuthenticatedApp(
+    currentUserId: String,
+    googleEmailHint: String = "",
+    googleDisplayNameHint: String = "",
+    pendingDraft: PendingRegistrationDraft? = null,
+    onConsumePendingDraft: () -> Unit = {}
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val credentialManager = remember(context) { CredentialManager.create(context) }
@@ -159,20 +166,79 @@ fun RpostAuthenticatedApp(currentUserId: String) {
                     val userPrivate = (userPrivateState as? UiState.Success)?.data
 
                     if (profile == null || userPrivate?.onboardingCompleted != true) {
+                        var autoSubmittingDraft by remember { mutableStateOf(false) }
+                        var draftAttempted by remember { mutableStateOf(false) }
+
+                        LaunchedEffect(pendingDraft) {
+                            if (pendingDraft != null && !draftAttempted) {
+                                draftAttempted = true
+                                autoSubmittingDraft = true
+                                viewModel.completeOnboarding(
+                                    username = pendingDraft.username,
+                                    displayName = pendingDraft.displayName,
+                                    bio = pendingDraft.bio,
+                                    birthDateIso = pendingDraft.birthDateIso,
+                                    avatarUri = pendingDraft.avatarUri,
+                                    accountType = pendingDraft.accountType,
+                                    defaultLanguage = pendingDraft.defaultLanguage,
+                                    interestCategories = pendingDraft.interestCategories
+                                ) { ok ->
+                                    autoSubmittingDraft = false
+                                    if (ok) {
+                                        onConsumePendingDraft()
+                                    }
+                                }
+                            }
+                        }
+
                         Scaffold(
                             snackbarHost = { SnackbarHost(snackbarHostState) }
                         ) { padding ->
                             Box(modifier = Modifier.padding(padding)) {
-                                OnboardingWizardScreen(
-                                    usernameAvailability = usernameAvailability,
-                                    isSubmitting = isSubmitting,
-                                    isAgeValid = viewModel::isAgeAtLeast13,
-                                    onCheckUsername = viewModel::checkUsername,
-                                    onCompleteRegistration = viewModel::completeOnboarding
-                                )
+                                if (autoSubmittingDraft) {
+                                    Box(
+                                        modifier = Modifier.fillMaxSize(),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                            CircularProgressIndicator()
+                                            Spacer(Modifier.height(12.dp))
+                                            Text("Creando tu cuenta en RPOST...", style = MaterialTheme.typography.bodyMedium)
+                                        }
+                                    }
+                                } else {
+                                    OnboardingWizardScreen(
+                                        initialDraft = pendingDraft,
+                                        googleEmailHint = googleEmailHint,
+                                        googleDisplayNameHint = googleDisplayNameHint,
+                                        usernameAvailability = usernameAvailability,
+                                        isSubmitting = isSubmitting,
+                                        isAgeValid = viewModel::isAgeAtLeast13,
+                                        onCheckUsername = viewModel::checkUsername,
+                                        onCompleteRegistration = { u, d, b, birth, avatar, accType, lang, cats ->
+                                            viewModel.completeOnboarding(
+                                                username = u,
+                                                displayName = d,
+                                                bio = b,
+                                                birthDateIso = birth,
+                                                avatarUri = avatar,
+                                                accountType = accType,
+                                                defaultLanguage = lang,
+                                                interestCategories = cats
+                                            ) { ok ->
+                                                if (ok) onConsumePendingDraft()
+                                            }
+                                        }
+                                    )
+                                }
                             }
                         }
                     } else {
+                        LaunchedEffect(Unit) {
+                            if (pendingDraft != null) {
+                                onConsumePendingDraft()
+                            }
+                        }
                         RpostMainShell(
                             viewModel = viewModel,
                             currentProfile = profile,

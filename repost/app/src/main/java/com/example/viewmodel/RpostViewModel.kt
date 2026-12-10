@@ -267,29 +267,36 @@ class RpostViewModel(
         bio: String,
         birthDateIso: String,
         avatarUri: String,
+        accountType: AccountType = AccountType.USER,
         defaultLanguage: RpostLanguage,
-        interestCategories: List<String>
+        interestCategories: List<String>,
+        onDone: (Boolean) -> Unit = {}
     ) {
         if (!isAgeAtLeast13(birthDateIso)) {
             _snackbarMessage.value = "Debes tener al menos 13 años para registrarte en RPOST."
+            onDone(false)
             return
         }
         viewModelScope.launch {
             _isSubmitting.value = true
+            var ok = false
             repository.completeRegistration(
                 username = username,
                 displayName = displayName,
                 bio = bio,
                 birthDateIso = birthDateIso,
                 avatarUri = avatarUri,
+                accountType = accountType,
                 defaultLanguage = defaultLanguage,
                 interestCategories = interestCategories
             ).onSuccess {
+                ok = true
                 _snackbarMessage.value = "¡Bienvenido a RPOST! Ya sigues a @RpostOficial."
             }.onFailure { err ->
                 _snackbarMessage.value = err.localizedMessage ?: "No se pudo completar el registro."
             }
             _isSubmitting.value = false
+            onDone(ok)
         }
     }
 

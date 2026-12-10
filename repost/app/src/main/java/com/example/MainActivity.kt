@@ -6,9 +6,13 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.authStateFlow
 import com.example.data.configureAppCheck
+import com.example.model.PendingRegistrationDraft
 import com.example.ui.RpostAuthenticatedApp
 import com.example.ui.WelcomeAuthScreen
 import com.example.ui.theme.RpostTheme
@@ -28,10 +32,15 @@ class MainActivity : ComponentActivity() {
             val currentUser by auth.authStateFlow()
                 .collectAsStateWithLifecycle(initialValue = auth.currentUser)
 
+            var pendingDraft by remember { mutableStateOf<PendingRegistrationDraft?>(null) }
+
             val user = currentUser
             if (user == null) {
                 RpostTheme {
                     WelcomeAuthScreen(
+                        onPrepareRegistrationDraft = { draft ->
+                            pendingDraft = draft
+                        },
                         onAuthSuccess = {
                             // AuthStateListener updates currentUser reactively
                         }
@@ -39,7 +48,13 @@ class MainActivity : ComponentActivity() {
                 }
             } else {
                 key(user.uid) {
-                    RpostAuthenticatedApp(currentUserId = user.uid)
+                    RpostAuthenticatedApp(
+                        currentUserId = user.uid,
+                        googleEmailHint = user.email.orEmpty(),
+                        googleDisplayNameHint = user.displayName.orEmpty(),
+                        pendingDraft = pendingDraft,
+                        onConsumePendingDraft = { pendingDraft = null }
+                    )
                 }
             }
         }
