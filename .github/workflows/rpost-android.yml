@@ -31,6 +31,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Integrate latest uploaded patch
+        if: hashFiles('rpost.zip') != ''
         working-directory: .
         shell: bash
         run: |
