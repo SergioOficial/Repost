@@ -21,7 +21,7 @@
 
 El APK se compila automáticamente con GitHub Actions cuando hay cambios en el proyecto Android dentro de `repost/`, o manualmente desde la pestaña **Actions**.
 
-La versión actual en preparación es **v1.0.1**. Cada compilación publicada se adjunta a GitHub Releases. También se incluye `SHA256SUMS.txt` para comprobar la integridad del APK.
+La versión actual en preparación es **v1.0.1**. El parche más reciente está integrado en la rama principal. Cada compilación publicada se adjunta a GitHub Releases. También se incluye `SHA256SUMS.txt` para comprobar la integridad del APK.
 
 ## Proyecto
 
