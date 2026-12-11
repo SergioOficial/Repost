@@ -7,7 +7,6 @@ on:
       - "repost/**"
       - ".github/workflows/rpost-android.yml"
       - "README.md"
-      - "rpost.zip"
   workflow_dispatch:
 
 permissions:
