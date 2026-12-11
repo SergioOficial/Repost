@@ -194,4 +194,47 @@ class AiRepository {
             Result.failure(e)
         }
     }
+
+    suspend fun generateRpostAiPost(
+        preferredLanguage: RpostLanguage,
+        chosenCategory: String,
+        recentPostContents: List<String>
+    ): Result<String> {
+        return try {
+            val avoidBlock = if (recentPostContents.isEmpty()) "" else {
+                "Avoid repeating these recent posts:\n" +
+                    recentPostContents.take(4).joinToString("\n") { "- ${it.take(120)}" }
+            }
+            val prompt = "Write one original, engaging micro-post for RPOST as @RpostAi.\n" +
+                "Category: $chosenCategory\n" +
+                "Language: ${preferredLanguage.nativeName} (${preferredLanguage.code})\n" +
+                "Rules: Under 240 characters, include 1 or 2 relevant lowercase #hashtags, no quotes around the post, no preamble.\n" +
+                avoidBlock
+
+            val generated = runWithFallback(primaryAssistant, fallbackAssistant) { model ->
+                val buffer = StringBuilder()
+                model.generateContentStream(prompt).collect { chunk ->
+                    val delta = chunk.text
+                    if (!delta.isNullOrEmpty()) {
+                        buffer.append(delta)
+                    }
+                }
+                buffer.toString().trim()
+            }
+
+            if (generated.isBlank()) {
+                Result.failure(IllegalStateException("@RpostAi no generó contenido."))
+            } else {
+                Result.success(generated.take(280))
+            }
+        } catch (e: TimeoutCancellationException) {
+            Log.e(TAG, "@RpostAi post generation timed out", e)
+            Result.failure(Exception("Tiempo de espera agotado al generar publicación de @RpostAi."))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e(TAG, "@RpostAi post generation failed", e)
+            Result.failure(e)
+        }
+    }
 }

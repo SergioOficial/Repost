@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.example.model.PostDraft
@@ -19,6 +20,7 @@ class PreferencesRepository(private val context: Context) {
 
     private object Keys {
         val DARK_THEME = booleanPreferencesKey("dark_theme")
+        val LAST_AI_POST_AT_MS = longPreferencesKey("last_ai_post_at_ms")
         val DRAFT_CONTENT = stringPreferencesKey("draft_content")
         val DRAFT_CATEGORY = stringPreferencesKey("draft_category")
         val DRAFT_LINK = stringPreferencesKey("draft_link")
@@ -30,6 +32,10 @@ class PreferencesRepository(private val context: Context) {
 
     val darkThemeFlow: Flow<Boolean> = context.rpostDataStore.data.map { prefs ->
         prefs[Keys.DARK_THEME] ?: true
+    }
+
+    val lastAiPostAtMsFlow: Flow<Long> = context.rpostDataStore.data.map { prefs ->
+        prefs[Keys.LAST_AI_POST_AT_MS] ?: 0L
     }
 
     val draftFlow: Flow<PostDraft> = context.rpostDataStore.data.map { prefs ->
@@ -49,6 +55,12 @@ class PreferencesRepository(private val context: Context) {
     suspend fun setDarkTheme(enabled: Boolean) {
         context.rpostDataStore.edit { prefs ->
             prefs[Keys.DARK_THEME] = enabled
+        }
+    }
+
+    suspend fun setLastAiPostAtMs(timestampMs: Long) {
+        context.rpostDataStore.edit { prefs ->
+            prefs[Keys.LAST_AI_POST_AT_MS] = timestampMs
         }
     }
 

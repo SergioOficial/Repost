@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -14,6 +15,7 @@ import com.example.data.authStateFlow
 import com.example.data.configureAppCheck
 import com.example.model.PendingRegistrationDraft
 import com.example.ui.RpostAuthenticatedApp
+import com.example.ui.UnconfirmedGuestScreen
 import com.example.ui.WelcomeAuthScreen
 import com.example.ui.theme.RpostTheme
 import com.google.firebase.Firebase
@@ -33,18 +35,34 @@ class MainActivity : ComponentActivity() {
                 .collectAsStateWithLifecycle(initialValue = auth.currentUser)
 
             var pendingDraft by remember { mutableStateOf<PendingRegistrationDraft?>(null) }
+            var isUnconfirmedMode by remember { mutableStateOf(false) }
 
             val user = currentUser
+            LaunchedEffect(user) {
+                if (user != null) {
+                    isUnconfirmedMode = false
+                }
+            }
+
             if (user == null) {
-                RpostTheme {
-                    WelcomeAuthScreen(
-                        onPrepareRegistrationDraft = { draft ->
-                            pendingDraft = draft
-                        },
-                        onAuthSuccess = {
-                            // AuthStateListener updates currentUser reactively
-                        }
+                if (isUnconfirmedMode) {
+                    UnconfirmedGuestScreen(
+                        onExitToAuth = { isUnconfirmedMode = false }
                     )
+                } else {
+                    RpostTheme {
+                        WelcomeAuthScreen(
+                            onPrepareRegistrationDraft = { draft ->
+                                pendingDraft = draft
+                            },
+                            onEnterUnconfirmedMode = {
+                                isUnconfirmedMode = true
+                            },
+                            onAuthSuccess = {
+                                isUnconfirmedMode = false
+                            }
+                        )
+                    }
                 }
             } else {
                 key(user.uid) {

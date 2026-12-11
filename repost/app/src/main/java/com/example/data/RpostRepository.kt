@@ -768,6 +768,61 @@ class RpostRepository(
         }
     }
 
+    suspend fun publishRpostAiPost(
+        content: String,
+        language: RpostLanguage,
+        category: String
+    ): Result<String> {
+        try {
+            requireUserId()
+        } catch (e: Exception) {
+            return Result.failure(e)
+        }
+        val trimmed = content.trim()
+        if (trimmed.isEmpty() || trimmed.length > 1000) {
+            return Result.failure(IllegalArgumentException("Contenido inválido para @RpostAi."))
+        }
+        val hashtags = extractNormalizedHashtags(trimmed)
+        val docRef = db.collection("posts").document()
+        return try {
+            val payload = mapOf(
+                "authorId" to OfficialIds.RPOST_AI,
+                "authorUsername" to "RpostAi",
+                "authorDisplayName" to "Rpost AI",
+                "authorBadge" to BadgeType.AI.name,
+                "authorAccountType" to AccountType.PROFESSIONAL.name,
+                "authorAvatarUri" to "builtin:rpost_ai",
+                "content" to trimmed,
+                "language" to language.code,
+                "category" to category.ifBlank { "Tecnología" }.take(40),
+                "promotion" to false,
+                "hashtags" to hashtags,
+                "mediaUrls" to emptyList<String>(),
+                "mediaType" to MediaType.NONE.name,
+                "pollOptions" to emptyList<String>(),
+                "pollVotes" to emptyList<Long>(),
+                "pollExpiresAtMillis" to 0L,
+                "whoCanView" to WhoCanView.EVERYONE.name,
+                "whoCanReply" to WhoCanReply.EVERYONE.name,
+                "likesCount" to 0L,
+                "commentsCount" to 0L,
+                "sharesCount" to 0L,
+                "quotesCount" to 0L,
+                "viewsCount" to 1L,
+                "createdAt" to FieldValue.serverTimestamp(),
+                "updatedAt" to FieldValue.serverTimestamp()
+            )
+            docRef.set(payload).await()
+            upsertHashtags(hashtags)
+            Result.success(docRef.id)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.CREATE, docRef.path)
+            Result.failure(e)
+        }
+    }
+
     // --- Interactions: Likes, Comments, Polls, Shares, Follow, Report ---
 
     suspend fun togglePostLike(post: Post, actor: PublicProfile, isCurrentlyLiked: Boolean): Result<Unit> {

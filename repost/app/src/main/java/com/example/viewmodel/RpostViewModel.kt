@@ -17,6 +17,7 @@ import com.example.model.Post
 import com.example.model.PostDraft
 import com.example.model.PublicProfile
 import com.example.model.ReportReason
+import com.example.model.RpostCategories
 import com.example.model.RpostLanguage
 import com.example.model.StatsProfessional
 import com.example.model.TranslationUiState
@@ -32,6 +33,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -183,12 +185,85 @@ class RpostViewModel(
     private val _aiReplyingPostId = MutableStateFlow<String?>(null)
     val aiReplyingPostId: StateFlow<String?> = _aiReplyingPostId.asStateFlow()
 
+    private val _isAiPosting = MutableStateFlow(false)
+    val isAiPosting: StateFlow<Boolean> = _isAiPosting.asStateFlow()
+
     private val _snackbarMessage = MutableStateFlow<String?>(null)
     val snackbarMessage: StateFlow<String?> = _snackbarMessage.asStateFlow()
 
     init {
         viewModelScope.launch {
             repository.ensureOfficialAccountsAndStarterFeed()
+        }
+    }
+
+    fun maybeAutoPublishRpostAiPost(
+        preferredLanguage: RpostLanguage,
+        interestCategories: List<String>,
+        currentPosts: List<Post>
+    ) {
+        if (_isAiPosting.value) return
+        viewModelScope.launch {
+            val lastAt = preferencesRepository.lastAiPostAtMsFlow.first()
+            val now = System.currentTimeMillis()
+            val cooldownMs = 3 * 60_000L // Publish fresh @RpostAi post every 3 minutes of active feed use
+            if (now - lastAt < cooldownMs) return@launch
+            publishRpostAiPostInternal(preferredLanguage, interestCategories, currentPosts, showFeedback = false)
+        }
+    }
+
+    fun triggerRpostAiPostNow(
+        preferredLanguage: RpostLanguage,
+        interestCategories: List<String>,
+        currentPosts: List<Post>
+    ) {
+        if (_isAiPosting.value) return
+        viewModelScope.launch {
+            publishRpostAiPostInternal(preferredLanguage, interestCategories, currentPosts, showFeedback = true)
+        }
+    }
+
+    private suspend fun publishRpostAiPostInternal(
+        preferredLanguage: RpostLanguage,
+        interestCategories: List<String>,
+        currentPosts: List<Post>,
+        showFeedback: Boolean
+    ) {
+        _isAiPosting.value = true
+        try {
+            val pool = interestCategories.ifEmpty { RpostCategories.generalCategories }
+            val chosenCategory = pool.random()
+            val recentAiTexts = currentPosts
+                .filter { it.authorId == com.example.model.OfficialIds.RPOST_AI }
+                .take(4)
+                .map { it.content }
+
+            aiRepository.generateRpostAiPost(
+                preferredLanguage = preferredLanguage,
+                chosenCategory = chosenCategory,
+                recentPostContents = recentAiTexts
+            ).onSuccess { generated ->
+                repository.publishRpostAiPost(
+                    content = generated,
+                    language = preferredLanguage,
+                    category = chosenCategory
+                ).onSuccess {
+                    preferencesRepository.setLastAiPostAtMs(System.currentTimeMillis())
+                    if (showFeedback) {
+                        _snackbarMessage.value = "@RpostAi publicó una nueva actualización"
+                    }
+                }.onFailure { err ->
+                    if (showFeedback) {
+                        _snackbarMessage.value = err.localizedMessage ?: "No se pudo publicar con @RpostAi"
+                    }
+                }
+            }.onFailure { err ->
+                if (showFeedback) {
+                    _snackbarMessage.value = err.localizedMessage ?: "@RpostAi no pudo generar la publicación"
+                }
+            }
+        } finally {
+            _isAiPosting.value = false
         }
     }
 

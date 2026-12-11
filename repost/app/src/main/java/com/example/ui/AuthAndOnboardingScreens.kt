@@ -104,6 +104,7 @@ private enum class AuthEntryMode {
 @Composable
 fun WelcomeAuthScreen(
     onPrepareRegistrationDraft: (PendingRegistrationDraft?) -> Unit,
+    onEnterUnconfirmedMode: () -> Unit,
     onAuthSuccess: () -> Unit
 ) {
     val context = LocalContext.current
@@ -184,7 +185,8 @@ fun WelcomeAuthScreen(
                         errorMessage = null
                         mode = AuthEntryMode.SIGN_IN
                     },
-                    onQuickGoogleSignIn = { triggerGoogleLink(null) }
+                    onQuickGoogleSignIn = { triggerGoogleLink(null) },
+                    onEnterUnconfirmedMode = onEnterUnconfirmedMode
                 )
 
                 AuthEntryMode.SIGN_IN -> SignInMenuView(
@@ -221,7 +223,8 @@ private fun InitialAuthMenuView(
     errorMessage: String?,
     onOpenCreateAccount: () -> Unit,
     onOpenSignIn: () -> Unit,
-    onQuickGoogleSignIn: () -> Unit
+    onQuickGoogleSignIn: () -> Unit,
+    onEnterUnconfirmedMode: () -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -478,6 +481,41 @@ private fun InitialAuthMenuView(
                     Text("Vincular tu cuenta de Google directamente")
                 }
             }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            // Unconfirmed Read-Only Guest Mode
+            Surface(
+                onClick = { if (!isLoading) onEnterUnconfirmedMode() },
+                shape = RoundedCornerShape(14.dp),
+                color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("unconfirmed_guest_button")
+            ) {
+                Column(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        text = "Entrar sin confirmar (solo lectura)",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = "Explora publicaciones y traducción IA, sin publicar ni comentar",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            AppCreditsFooter()
         }
     }
 }
@@ -560,7 +598,7 @@ private fun SignInMenuView(
                         )
                         Spacer(Modifier.width(8.dp))
                         Text(
-                            text = "Por seguridad en Firebase, el acceso está conectado mediante Google Sign-In. Si en el futuro deseas acceso tradicional con contraseña, activa Correo/Contraseña en Firebase Console.",
+                            text = "La verificación de Firebase en esta app usa Google Sign-In. Si tu APK compilado externamente da error al vincular Google, vuelve atrás y usa \"Entrar sin confirmar\" para explorar en modo solo lectura.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -987,4 +1025,42 @@ private fun isAgeAtLeast13Local(birthDateIso: String): Boolean {
         age--
     }
     return age >= 13
+}
+
+@Composable
+fun AppCreditsFooter(modifier: Modifier = Modifier) {
+    Card(
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+        ),
+        shape = RoundedCornerShape(16.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag("initial_credits_card")
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Text(
+                text = "Créditos",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.primary,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                text = "Creador de la aplicación: DannyGamer44",
+                style = MaterialTheme.typography.bodySmall,
+                fontWeight = FontWeight.Medium
+            )
+            Text(
+                text = "Compilación de la aplicación: SergioDev",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
 }

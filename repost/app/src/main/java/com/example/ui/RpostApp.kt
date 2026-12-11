@@ -282,6 +282,7 @@ private fun RpostMainShell(
     val badgeHistory by viewModel.badgeHistory.collectAsStateWithLifecycle()
     val isSubmitting by viewModel.isSubmitting.collectAsStateWithLifecycle()
     val aiReplyingPostId by viewModel.aiReplyingPostId.collectAsStateWithLifecycle()
+    val isAiPosting by viewModel.isAiPosting.collectAsStateWithLifecycle()
 
     val publicPosts = (feedPostsState as? UiState.Success)?.data.orEmpty()
     val ownPosts = (ownPostsState as? UiState.Success)?.data.orEmpty()
@@ -464,6 +465,21 @@ private fun RpostMainShell(
                                 votedPolls = votedPolls,
                                 translations = translations,
                                 darkTheme = darkTheme,
+                                isAiPosting = isAiPosting,
+                                onAutoPublishAiPost = {
+                                    viewModel.maybeAutoPublishRpostAiPost(
+                                        preferredLanguage = targetLanguage,
+                                        interestCategories = userPrivate?.interestCategories.orEmpty(),
+                                        currentPosts = allPosts
+                                    )
+                                },
+                                onTriggerAiPostNow = {
+                                    viewModel.triggerRpostAiPostNow(
+                                        preferredLanguage = targetLanguage,
+                                        interestCategories = userPrivate?.interestCategories.orEmpty(),
+                                        currentPosts = allPosts
+                                    )
+                                },
                                 onOpenDrawer = { scope.launch { drawerState.open() } },
                                 onToggleTheme = { viewModel.toggleDarkTheme(!darkTheme, userPrivate) },
                                 onCheckAutoTranslate = { post ->

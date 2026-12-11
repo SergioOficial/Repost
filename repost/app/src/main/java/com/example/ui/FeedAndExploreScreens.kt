@@ -22,6 +22,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.AutoGraph
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DarkMode
@@ -30,9 +31,11 @@ import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Tag
 import androidx.compose.material.icons.rounded.Whatshot
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -47,6 +50,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -86,6 +90,9 @@ fun HomeFeedScreen(
     votedPolls: Set<String>,
     translations: Map<String, TranslationUiState>,
     darkTheme: Boolean,
+    isAiPosting: Boolean,
+    onAutoPublishAiPost: () -> Unit,
+    onTriggerAiPostNow: () -> Unit,
     onOpenDrawer: () -> Unit,
     onToggleTheme: () -> Unit,
     onCheckAutoTranslate: (Post) -> Unit,
@@ -100,6 +107,10 @@ fun HomeFeedScreen(
     onPostClick: (Post) -> Unit,
     onReport: (Post, ReportReason, String) -> Unit
 ) {
+    LaunchedEffect(Unit) {
+        onAutoPublishAiPost()
+    }
+
     var selectedTab by remember { mutableIntStateOf(0) } // 0 = Para ti, 1 = Siguiendo
     val targetLanguage = RpostLanguage.fromCode(userPrivate?.defaultLanguage)
     val interests = userPrivate?.interestCategories?.toSet().orEmpty()
@@ -179,6 +190,44 @@ fun HomeFeedScreen(
                 text = { Text("Siguiendo") },
                 modifier = Modifier.testTag("tab_following")
             )
+        }
+
+        Surface(
+            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.38f),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = "@RpostAi activo en tu feed",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                AssistChip(
+                    onClick = onTriggerAiPostNow,
+                    enabled = !isAiPosting,
+                    label = {
+                        Text(if (isAiPosting) "Generando..." else "Nuevo post @RpostAi")
+                    },
+                    leadingIcon = {
+                        if (isAiPosting) {
+                            CircularProgressIndicator(modifier = Modifier.size(14.dp), strokeWidth = 2.dp)
+                        } else {
+                            Icon(
+                                imageVector = Icons.Rounded.AutoAwesome,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    },
+                    modifier = Modifier.testTag("rpost_ai_publish_button")
+                )
+            }
         }
 
         if (displayedPosts.isEmpty()) {
