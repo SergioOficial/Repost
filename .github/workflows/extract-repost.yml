@@ -33,8 +33,7 @@ jobs:
           if not archive.is_file() or archive.stat().st_size == 0:
               raise SystemExit("No se encontró un rpost.zip válido.")
 
-          root = Path(".").resolve()
-          temp = Path("/tmp/rpost-extract")
+          temp = Path("/tmp/rpost-extract").resolve()
           if temp.exists():
               shutil.rmtree(temp)
           temp.mkdir(parents=True)
@@ -42,30 +41,36 @@ jobs:
           with ZipFile(archive) as zf:
               for info in zf.infolist():
                   target = (temp / info.filename).resolve()
-                  if target != temp.resolve() and temp.resolve() not in target.parents:
+                  if target != temp and temp not in target.parents:
                       raise SystemExit(f"Ruta insegura dentro del ZIP: {info.filename}")
               zf.extractall(temp)
 
-          source = temp / "repost"
-          if not (source / "app" / "build.gradle.kts").is_file():
-              raise SystemExit("El ZIP no contiene repost/app/build.gradle.kts; no se modificó el proyecto.")
+          candidates = [temp, temp / "repost"]
+          candidates.extend(p for p in temp.iterdir() if p.is_dir())
+          source = next((p for p in candidates if (p / "app" / "build.gradle.kts").is_file()), None)
+          if source is None:
+              matches = list(temp.rglob("app/build.gradle.kts"))
+              if matches:
+                  source = matches[0].parent.parent
+          if source is None or not (source / "settings.gradle.kts").is_file():
+              listing = "\\n".join(str(p.relative_to(temp)) for p in temp.iterdir())
+              raise SystemExit("No se encontró el proyecto Android en el ZIP. Contenido raíz: " + listing)
 
-          for name in (".env",):
-              for p in source.rglob(name):
-                  p.unlink()
+          for p in source.rglob(".env"):
+              p.unlink()
           for pattern in ("*.jks", "*.keystore"):
               for p in source.rglob(pattern):
                   p.unlink()
           for name in (".git", ".github"):
-              for p in source.rglob(name):
+              for p in list(source.rglob(name)):
                   if p.is_dir():
                       shutil.rmtree(p)
 
-          destination = root / "repost"
+          destination = Path("repost").resolve()
           if destination.exists():
               shutil.rmtree(destination)
           shutil.copytree(source, destination)
-          print("Proyecto repost/ reemplazado completamente desde el ZIP.")
+          print(f"Proyecto reemplazado desde: {source.relative_to(temp)}")
           PY
 
       - name: Remove ZIP and commit synchronized project
@@ -76,7 +81,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A repost
-          git add -u rpost.zip || true
+          git add -u -- rpost.zip
           git add -A
           if ! git diff --cached --quiet; then
             git commit -m "Sync Repost project from latest rpost.zip"
