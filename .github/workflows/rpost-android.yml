@@ -1,4 +1,4 @@
-name: RPOST Android APK
+name: RPOST Android APK (firmada)
 
 on:
   push:
@@ -19,7 +19,7 @@ concurrency:
 
 jobs:
   build:
-    name: Compile and publish RPOST
+    name: Compilar y publicar RPOST firmada
     runs-on: ubuntu-latest
     timeout-minutes: 60
     defaults:
@@ -85,37 +85,49 @@ jobs:
           yes | sdkmanager --licenses
           sdkmanager "platforms;android-36.1" "build-tools;36.0.0" "platform-tools"
 
-      - name: Create local debug signing key
+      - name: Restore permanent release keystore
+        working-directory: .
+        env:
+          REPOST_KEYSTORE_BASE64: ${{ secrets.REPOST_KEYSTORE_BASE64 }}
         run: |
-          if [ ! -f debug.keystore ]; then
-            keytool -genkeypair -v \
-              -keystore debug.keystore \
-              -storepass android \
-              -keypass android \
-              -alias androiddebugkey \
-              -keyalg RSA \
-              -keysize 2048 \
-              -validity 10000 \
-              -dname "CN=Android Debug,O=Android,C=US"
+          set -euo pipefail
+          if [ -z "$REPOST_KEYSTORE_BASE64" ]; then
+            echo "::error::Falta el secreto REPOST_KEYSTORE_BASE64."
+            exit 1
           fi
+          echo "$REPOST_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/REPOST-release.jks"
+          test -s "$RUNNER_TEMP/REPOST-release.jks"
+          keytool -list -keystore "$RUNNER_TEMP/REPOST-release.jks" \
+            -storepass "${{ secrets.REPOST_KEYSTORE_PASSWORD }}" -alias upload >/dev/null
 
-      - name: Build APK
+      - name: Build permanently signed release APK
+        env:
+          KEYSTORE_PATH: ${{ runner.temp }}/REPOST-release.jks
+          REPOST_KEYSTORE_PASSWORD: ${{ secrets.REPOST_KEYSTORE_PASSWORD }}
+          REPOST_KEY_ALIAS: ${{ secrets.REPOST_KEY_ALIAS }}
+          REPOST_KEY_PASSWORD: ${{ secrets.REPOST_KEY_PASSWORD }}
         run: |
+          set -euo pipefail
           chmod +x ./gradlew
-          ./gradlew --no-daemon --stacktrace :app:assembleDebug
+          ./gradlew --no-daemon --stacktrace :app:assembleRelease
 
       - name: Prepare APK
         run: |
-          APK="app/build/outputs/apk/debug/app-debug.apk"
+          set -euo pipefail
+          APK="app/build/outputs/apk/release/app-release.apk"
           test -s "$APK"
           mkdir -p release-files
           cp "$APK" release-files/RPOST.apk
           sha256sum release-files/RPOST.apk | tee release-files/SHA256SUMS.txt
 
+      - name: Verify APK signature
+        run: |
+          apksigner verify --verbose --print-certs release-files/RPOST.apk
+
       - name: Upload APK as workflow artifact
         uses: actions/upload-artifact@v4
         with:
-          name: RPOST-APK
+          name: RPOST-APK-FIRMADA
           path: |
             repost/release-files/RPOST.apk
             repost/release-files/SHA256SUMS.txt
@@ -130,10 +142,7 @@ jobs:
           body: |
             ## RPOST 1.0.1
 
-            Actualización de RPOST con el parche integrado.
-
-            - APK Android instalable.
-            - Descarga directa: **RPOST.apk**.
+            - APK Android firmada con keystore permanente.
             - SHA-256 incluido para verificar el archivo.
           files: |
             repost/release-files/RPOST.apk
