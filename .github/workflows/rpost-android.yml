@@ -102,9 +102,8 @@ jobs:
       - name: Build permanently signed release APK
         env:
           KEYSTORE_PATH: ${{ runner.temp }}/REPOST-release.jks
-          REPOST_KEYSTORE_PASSWORD: ${{ secrets.REPOST_KEYSTORE_PASSWORD }}
-          REPOST_KEY_ALIAS: ${{ secrets.REPOST_KEY_ALIAS }}
-          REPOST_KEY_PASSWORD: ${{ secrets.REPOST_KEY_PASSWORD }}
+          STORE_PASSWORD: ${{ secrets.REPOST_KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.REPOST_KEY_PASSWORD }}
         run: |
           set -euo pipefail
           chmod +x ./gradlew
